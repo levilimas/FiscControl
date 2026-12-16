@@ -14,10 +14,10 @@ export class User {
   @Column()
   name: string;
 
-  @Column({ nullable: true })
+  @Column({ type: 'varchar', nullable: true })
   cpf: string | null;
 
-  @Column({ nullable: true })
+  @Column({ type: 'varchar', nullable: true })
   phone: string | null;
 
   @Column({ type: 'jsonb', default: () => `'{"default_context":"PF","notification_enabled":true,"theme":"light"}'` })
