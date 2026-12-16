@@ -1,0 +1,72 @@
+import { Injectable } from '@nestjs/common';
+import { randomUUID } from 'node:crypto';
+import { DataSource, EntityManager } from 'typeorm';
+import type {
+  NewRefreshToken,
+  SessionRepository,
+} from '../../application/ports/session.repository';
+import { decideRotation } from '../../domain/refresh-rotation';
+import { RefreshTokenOrmEntity, SessionOrmEntity } from './orm-entities';
+
+@Injectable()
+export class TypeOrmSessionRepository implements SessionRepository {
+  constructor(private readonly dataSource: DataSource) {}
+
+  async create(userId: string, token: NewRefreshToken) {
+    await this.dataSource.transaction(async (m) => {
+      const id = randomUUID();
+      await m.insert(SessionOrmEntity, { id, userId });
+      await m.insert(RefreshTokenOrmEntity, { ...token, sessionId: id });
+    });
+  }
+
+  rotate(currentHash: string, next: NewRefreshToken, now: Date) {
+    // A revogação por reuso precisa ser commitada, então nada aqui lança.
+    return this.dataSource.transaction(async (m) => {
+      const session = await this.lockSessionOf(m, currentHash);
+      if (!session) return null;
+
+      // Relido depois do lock: outra requisição pode ter usado o token.
+      const token = await m.findOneByOrFail(RefreshTokenOrmEntity, {
+        hash: currentHash,
+      });
+
+      switch (decideRotation(token, session, now)) {
+        case 'reject':
+          return null;
+        case 'revoke-session':
+          await m.update(SessionOrmEntity, session.id, { revokedAt: now });
+          return null;
+        case 'rotate':
+          await m.update(RefreshTokenOrmEntity, currentHash, { usedAt: now });
+          await m.insert(RefreshTokenOrmEntity, {
+            ...next,
+            sessionId: session.id,
+          });
+          return { userId: session.userId };
+      }
+    });
+  }
+
+  async revokeByTokenHash(hash: string, now: Date) {
+    await this.dataSource.transaction(async (m) => {
+      const session = await this.lockSessionOf(m, hash);
+      if (session && !session.revokedAt) {
+        await m.update(SessionOrmEntity, session.id, { revokedAt: now });
+      }
+    });
+  }
+
+  /**
+   * Rotação e revogação travam a mesma linha, então não se cruzam: um logout
+   * não perde para um refresh em andamento.
+   */
+  private async lockSessionOf(m: EntityManager, hash: string) {
+    const token = await m.findOneBy(RefreshTokenOrmEntity, { hash });
+    if (!token) return null;
+    return m.findOne(SessionOrmEntity, {
+      where: { id: token.sessionId },
+      lock: { mode: 'pessimistic_write' },
+    });
+  }
+}
