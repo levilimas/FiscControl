@@ -1,19 +1,19 @@
-name: Backend CI
+name: Server CI
 
 on:
   pull_request:
     branches: [ main ]
     paths:
-      - "backend/**"
-      - ".github/workflows/backend-ci.yml"
+      - "server/**"
+      - ".github/workflows/server-ci.yml"
   push:
     branches: [ main ]
     paths:
-      - "backend/**"
-      - ".github/workflows/backend-ci.yml"
+      - "server/**"
+      - ".github/workflows/server-ci.yml"
 
 jobs:
-  backend-ci:
+  server-ci:
     runs-on: ubuntu-latest
 
     services:
@@ -33,7 +33,7 @@ jobs:
 
     defaults:
       run:
-        working-directory: backend
+        working-directory: server
 
     steps:
       - name: Checkout
@@ -44,7 +44,7 @@ jobs:
         with:
           node-version: "20"
           cache: "npm"
-          cache-dependency-path: backend/package-lock.json
+          cache-dependency-path: server/package-lock.json
 
       - name: Install dependencies
         run: npm ci
