@@ -5,8 +5,8 @@
 /coverage
 *.log
 
-backend/.env
-frontend-web/.env
+server/.env
+client/.env
 
 .DS_Store
 Thumbs.db

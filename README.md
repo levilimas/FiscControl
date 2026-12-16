@@ -18,8 +18,8 @@ Monólito modular com arquitetura hexagonal (ports and adapters). Cada contexto 
 
 ```
 FiscControl/
-├─ backend/        API NestJS
-├─ frontend-web/   SPA React
+├─ server/         API NestJS
+├─ client/         SPA React
 └─ docs/           plano, arquitetura e rotas
 ```
 
@@ -30,7 +30,7 @@ Pré-requisitos: Node.js 20 ou mais novo e Docker.
 **Back**
 
 ```bash
-cd backend
+cd server
 docker compose up -d
 echo "DATABASE_URL=postgresql://postgres:postgres@localhost:5432/fiscal_db" > .env
 npm install
@@ -42,7 +42,7 @@ A API sobe na porta 3000, ou na definida em `PORT`. O Adminer fica em http://loc
 **Front**
 
 ```bash
-cd frontend-web
+cd client
 npm install
 npm run dev
 ```
@@ -50,7 +50,7 @@ npm run dev
 **Testes**
 
 ```bash
-cd backend
+cd server
 npm run test
 npm run test:e2e
 ```
