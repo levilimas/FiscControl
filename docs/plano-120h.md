@@ -9,6 +9,7 @@ App de finanças pessoais em português para quem quer organizar o dinheiro e sa
 | Lançar leva tempo | Campo na tela inicial aceita "45,90 mercado" ou a voz; confirmação com um toque | 4 e 10 |
 | Esquecer de abrir o app | Lembretes de vencimento por e-mail e, com o app instalado, por notificação | 6 e 10 |
 | Lembrar das contas fixas | Aluguel, academia e parcelas entram sozinhas todo mês | 3 e 4 |
+| Ser pego pelas contas anuais | IPVA, IPTU e afins são divididos por mês e já saem do "livre até o salário" | 3 e 5 |
 | Decidir com informação demais | Um número na tela inicial: quanto está livre até o salário e quanto dá por dia | 5 |
 | Travar diante das dívidas | O coach diz por qual dívida começar e quanto mandar para ela | 7 a 9 |
 | Largar depois de semanas | Revisão de domingo em 5 minutos, guiada pelo coach | 9 |
@@ -47,6 +48,14 @@ A fala vira texto no próprio aparelho (Web Speech API no Chrome, ditado do tecl
 - `Idempotency-Key` no POST de transações; paginação por cursor
 - Erros em `application/problem+json`; Swagger em `/api/docs`
 - O LLM recebe só valores, taxas e o texto do lançamento, nunca nome, e-mail ou CPF; a conta das dívidas é sempre feita pelo motor de domínio (tool calling)
+
+### Regras de domínio
+
+- **Natureza do lançamento.** Todo lançamento é `renda`, `gasto`, `divida` ou `transferencia`. Empréstimo recebido é `divida`, não renda, e não aumenta o "livre até o salário". Pagar a fatura do cartão é `transferencia`, para a compra não contar duas vezes.
+- **Parcela de dívida separa amortização e juros.** Numa parcela de R$ 630 com R$ 130 de juros, o saldo devedor cai R$ 500. O motor usa só a amortização para abater o saldo, e o coach mostra quanto foi de juros.
+- **Provisão anual.** Uma despesa anual tem valor e mês de vencimento, e o app reserva por mês o que falta dividido pelos meses até vencer. A reserva é descontada do "livre até o salário".
+- **Categorias.** O cadastro cria um conjunto padrão de categorias por usuário. O lançamento referencia `category_id`, e o parser e o LLM só escolhem dessa lista; sem correspondência, fica "sem categoria".
+- **Entrada de valor** com máscara monetária em pt-BR.
 
 ### Padrões
 
@@ -93,11 +102,11 @@ A fala vira texto no próprio aparelho (Web Speech API no Chrome, ditado do tecl
 | --- | --- |
 | 1 | Estrutura hexagonal e autenticação (JWT com refresh rotacionado) |
 | 2 | Login e cadastro no web, interceptor de renovação de token, app instalável |
-| 3 | Contas e contas fixas, Money e repositório com mapper |
-| 4 | Transações com Unit of Work e idempotência; lançamento rápido por texto; job que lança as fixas |
-| 5 | Resumo mensal com cache-aside; "livre até o salário" na tela inicial |
-| 6 | Dívidas e lembretes de vencimento por e-mail |
-| 7 | Motor de priorização (avalanche e bola de neve) |
+| 3 | Contas, contas fixas e despesas anuais; categorias padrão; Money e repositório com mapper |
+| 4 | Transações com natureza, Unit of Work e idempotência; lançamento rápido por texto com máscara de valor; job que lança as fixas |
+| 5 | Resumo mensal com cache-aside; "livre até o salário" na tela inicial, já descontando a provisão anual |
+| 6 | Dívidas, com parcela separada em amortização e juros; lembretes de vencimento por e-mail |
+| 7 | Motor de priorização (avalanche e bola de neve), abatendo o saldo só pela amortização |
 | 8 | Coach com LLM e tool calling |
 | 9 | Tela do coach, plano de quitação salvo e revisão de domingo |
 | 10 | Voz no lançamento rápido, extração pelo LLM e notificação push |
@@ -111,3 +120,5 @@ Escolher a semana → branch `feat/...` → teste do domínio → caso de uso e 
 ## Fora do escopo das 120h
 
 Transcrição de áudio no servidor, autoavaliação de 9 eixos, OCR de notas, patrimônio, simulação de IRPF e app mobile nativo.
+
+Candidatos para depois das 120h: conferência do saldo com o banco na revisão de domingo, alerta de categoria com limite em percentual e em reais, e indicadores de renda comprometida com dívidas e de meses de reserva.
