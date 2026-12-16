@@ -56,6 +56,23 @@ A fala vira texto no próprio aparelho (Web Speech API no Chrome, ditado do tecl
 - **Provisão anual.** Uma despesa anual tem valor e mês de vencimento, e o app reserva por mês o que falta dividido pelos meses até vencer. A reserva é descontada do "livre até o salário".
 - **Categorias.** O cadastro cria um conjunto padrão de categorias por usuário. O lançamento referencia `category_id`, e o parser e o LLM só escolhem dessa lista; sem correspondência, fica "sem categoria".
 - **Entrada de valor** com máscara monetária em pt-BR.
+- **Possível duplicidade.** Antes de confirmar um lançamento, o app procura outro de mesmo valor em até 2 dias, inclusive os criados pelo job das contas fixas, e pergunta se é o mesmo ("é o aluguel que já entrou?"). Nunca junta sozinho. A `Idempotency-Key` não cobre esse caso, porque são requisições diferentes.
+- **Nenhum número do LLM sem origem.** Todo valor, taxa ou prazo na resposta do coach precisa existir no retorno de uma tool; se não existir, a resposta é refeita. No lançamento por voz, o rascunho mostra a frase original ao lado do valor interpretado.
+
+### Convenções cobertas por teste
+
+- Saldo inicial mais lançamentos é igual ao saldo final, no centavo.
+- Na simulação de dívida, os juros do mês incidem antes do pagamento da parcela, inclusive no mês 1.
+- Conversão de taxa mensal para anual é composta: `(1 + i)^12 - 1`. 12% ao mês são 289,6% ao ano.
+- Se uma variação é boa ou ruim depende da natureza do lançamento, não do sinal da subtração: gastar menos é bom, ganhar menos é ruim.
+
+### Como o coach fala
+
+- A resposta e o número primeiro, a conta depois.
+- Mês ruim é dito como mês ruim, sem amaciar.
+- Nunca constrange a pessoa por atraso ou por dívida.
+- Termina em uma pergunta que se responde com sim ou não ("mando os R$ 400 para o cartão este mês?").
+- Não recomenda investimento.
 
 ### Padrões
 
@@ -121,4 +138,14 @@ Escolher a semana → branch `feat/...` → teste do domínio → caso de uso e 
 
 Transcrição de áudio no servidor, autoavaliação de 9 eixos, OCR de notas, patrimônio, simulação de IRPF e app mobile nativo.
 
-Candidatos para depois das 120h: conferência do saldo com o banco na revisão de domingo, alerta de categoria com limite em percentual e em reais, e indicadores de renda comprometida com dívidas e de meses de reserva.
+### Backlog para depois das 120h
+
+O escopo das 120h está fechado. Ideia nova entra nesta lista.
+
+- Conferência do saldo com o banco na revisão de domingo
+- Alerta de categoria com limite em percentual e em reais
+- Indicadores de renda comprometida com dívidas e de meses de reserva
+- Importação de extrato com conciliação
+- Conta fixa de valor variável: entra como prevista pela média e o usuário confirma
+- Aviso de semana de aperto: saldo negativo antes do salário, mesmo com o mês positivo
+- Comparação para quitar com desconto: desconto do credor contra o custo de manter a dívida
