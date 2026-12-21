@@ -1,0 +1,18 @@
+import type { DataSourceOptions } from 'typeorm';
+import {
+  RefreshTokenOrmEntity,
+  SessionOrmEntity,
+  UserOrmEntity,
+} from '../../modules/identity/infra/typeorm/orm-entities';
+import { CreateIdentity1797379200000 } from './migrations/1797379200000-create-identity';
+
+export function databaseOptions(url: string): DataSourceOptions {
+  return {
+    type: 'postgres',
+    url,
+    entities: [UserOrmEntity, SessionOrmEntity, RefreshTokenOrmEntity],
+    migrations: [CreateIdentity1797379200000],
+    synchronize: false,
+    installExtensions: false,
+  };
+}

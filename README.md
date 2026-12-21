@@ -32,12 +32,13 @@ Pré-requisitos: Node.js 20 ou mais novo e Docker.
 ```bash
 cd server
 docker compose up -d
-echo "DATABASE_URL=postgresql://postgres:postgres@localhost:5432/fiscal_db" > .env
+cp .env.example .env   # e preencha o JWT_ACCESS_SECRET
 npm install
+npm run migration:run
 npm run start:dev
 ```
 
-A API sobe na porta 3000, ou na definida em `PORT`. O Adminer fica em http://localhost:8080.
+A API sobe em http://localhost:3000/api/v1 (porta definida em `PORT`), com o Swagger em http://localhost:3000/api/docs. O Adminer fica em http://localhost:8080.
 
 **Front**
 

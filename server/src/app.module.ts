@@ -1,27 +1,18 @@
 import { Module } from '@nestjs/common';
-import { ConfigModule } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
-import { AppController } from './app.controller';
-import { AppService } from './app.service';
-import { User } from './infra/database/typeorm/entities/user.entity';
-import { UserService } from './application/services/user.service';
+import { IdentityModule } from './modules/identity/identity.module';
+import { databaseOptions } from './shared/database/options';
+import { ENV, type Env } from './shared/env';
+import { EnvModule } from './shared/env.module';
 
 @Module({
   imports: [
-    ConfigModule.forRoot({
-      isGlobal: true,
-    }),
+    EnvModule,
     TypeOrmModule.forRootAsync({
-      useFactory: () => ({
-        type: 'postgres',
-        url: process.env.DATABASE_URL,
-        entities: [User],
-        synchronize: false,
-      }),
+      inject: [ENV],
+      useFactory: (env: Env) => databaseOptions(env.databaseUrl),
     }),
-    TypeOrmModule.forFeature([User]),
+    IdentityModule,
   ],
-  controllers: [AppController],
-  providers: [AppService, UserService],
 })
 export class AppModule {}
