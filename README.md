@@ -8,7 +8,7 @@ App de finanças pessoais em português para quem quer organizar o dinheiro e sa
 
 | Parte | Tecnologias |
 | --- | --- |
-| Back | NestJS 11, TypeORM, PostgreSQL 15, Redis 7, Bull, Swagger, passport-jwt |
+| Back | NestJS 11, TypeORM, PostgreSQL 15, Swagger |
 | Front | React 19, Vite 7, Tailwind 4, React Router 7, react-hook-form, axios |
 | Infra local | Docker Compose (PostgreSQL, Redis, Adminer) |
 
@@ -25,7 +25,7 @@ FiscControl/
 
 ## Como rodar
 
-Pré-requisitos: Node.js 20 ou mais novo e Docker.
+Pré-requisitos: Node.js 20.19 ou mais novo e Docker.
 
 **Back**
 
@@ -55,6 +55,16 @@ cd server
 npm run test
 npm run test:e2e
 ```
+
+## Deploy
+
+Vercel, com front e API no mesmo projeto e na mesma origem (`vercel.json`), e PostgreSQL no Neon. O deploy de produção roda as migrations no build.
+
+```bash
+vercel deploy --prod
+```
+
+Variáveis de produção: `DATABASE_URL`, `DATABASE_URL_UNPOOLED` (conexão direta, para as migrations) e `JWT_ACCESS_SECRET`.
 
 ## Licença
 

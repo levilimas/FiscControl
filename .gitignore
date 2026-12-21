@@ -12,3 +12,6 @@ client/.env
 Thumbs.db
 
 *.local
+.vercel
+.env*
+!.env.example

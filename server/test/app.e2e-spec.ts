@@ -55,6 +55,8 @@ describe('identity (e2e)', () => {
     await db.runMigrations();
   }, 60_000);
 
+  beforeEach(() => db.query('DELETE FROM rate_limits'));
+
   afterAll(async () => {
     await app?.close();
   });
@@ -130,6 +132,16 @@ describe('identity (e2e)', () => {
       expect(wrong.text).toBe(unknown.text);
     });
   });
+
+  it('bloqueia o login depois de 10 tentativas no mesmo e-mail', async () => {
+    const { user } = await register();
+    const attempt = () =>
+      http()
+        .post('/api/v1/auth/login')
+        .send({ email: user.email, password: 'senha-errada' });
+    for (let i = 0; i < 10; i++) await attempt().expect(401);
+    await attempt().expect(429);
+  }, 20_000);
 
   describe('GET /me', () => {
     it('devolve o dono do token, sem o hash da senha', async () => {

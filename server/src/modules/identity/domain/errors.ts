@@ -1,6 +1,4 @@
-export abstract class DomainError extends Error {
-  abstract readonly code: string;
-}
+import { DomainError } from '../../../shared/domain-error';
 
 export class EmailInUseError extends DomainError {
   readonly code = 'email-in-use';
