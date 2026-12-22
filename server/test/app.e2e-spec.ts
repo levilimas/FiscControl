@@ -133,6 +133,34 @@ describe('identity (e2e)', () => {
     });
   });
 
+  describe('pedido de outro site', () => {
+    const logout = () => http().post('/api/v1/auth/logout');
+
+    it.each([
+      ['Sec-Fetch-Site', 'cross-site'],
+      ['Sec-Fetch-Site', 'same-site'],
+      ['Origin', 'https://outro.test'],
+      ['Origin', 'null'],
+    ])('403 com %s: %s', async (header, value) => {
+      const res = await logout().set(header, value).expect(403);
+      expect(res.headers['set-cookie']).toBeUndefined();
+    });
+
+    it('aceita a própria origem', async () => {
+      await logout().set('Sec-Fetch-Site', 'same-origin').expect(204);
+      await logout()
+        .set('Host', 'app.test')
+        .set('Origin', 'https://app.test')
+        .expect(204);
+    });
+  });
+
+  it('400 para nome com caractere de controle', () =>
+    http()
+      .post('/api/v1/auth/register')
+      .send({ ...newUser(), name: 'Ana\u0000' })
+      .expect(400));
+
   describe('login', () => {
     it('entra com a senha certa', async () => {
       const { user } = await register();

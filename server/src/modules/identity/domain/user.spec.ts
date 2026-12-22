@@ -55,7 +55,6 @@ describe('assertValidPassword', () => {
     'girafa azul danca',
     'flamengo ganhou de novo',
     'xkqvmzpt',
-    '48213957',
     'x7#kq!2$',
     'tapioca2938',
     'ã'.repeat(3) + 'bcxyzw',
@@ -68,4 +67,30 @@ describe('assertValidPassword', () => {
       InvalidPasswordError,
     );
   });
+});
+
+describe('assertValidPassword, achados da revisão', () => {
+  it.each([
+    'gabriel123',
+    'vitoria10',
+    '147852369',
+    '01011990',
+    '48213957',
+    '11987654321',
+    'anasouza',
+    'Ana.Souza1',
+  ])('recusa %s', (password) => {
+    expect(() => assertValidPassword(password, 'ana.souza@x.test')).toThrow(
+      InvalidPasswordError,
+    );
+  });
+
+  it.each(['ana souza e o girassol', '830174659201', 'gabriel no telhado'])(
+    'aceita %s',
+    (password) => {
+      expect(() =>
+        assertValidPassword(password, 'ana.souza@x.test'),
+      ).not.toThrow();
+    },
+  );
 });

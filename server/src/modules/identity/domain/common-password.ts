@@ -11,7 +11,10 @@ const COMMON = new Set(
   brasil futebol flamengo corinthians palmeiras saopaulo santos vasco gremio
   cruzeiro internacional botafogo fluminense
   qazwsx qazwsxedc zaqwsx zaqxsw asdfghjklc
-  12345678910 147258369 123456789123`.split(/\s+/),
+  gabriel matheus mateus lucas pedro joao maria ana julia leticia larissa
+  amanda bruna bruno camila carlos daniel eduardo felipe fernanda fernando
+  guilherme gustavo isabela juliana leonardo marcos mariana miguel rafael
+  rafaela rodrigo vitor vitoria michael charlie naruto`.split(/\s+/),
 );
 
 /** Fileiras do teclado, alfabeto e dígitos, com o zero nas duas pontas. */
@@ -66,6 +69,8 @@ function undoLookalikes(text: string): string {
 export function isCommonPassword(password: string): boolean {
   const text = password.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
   return (
+    // Data, telefone, CPF ou desenho no teclado numérico.
+    /^\d{1,11}$/.test(text) ||
     isRepetition(text) ||
     isTrivialWordWithNumber(text) ||
     isTrivialWordWithNumber(undoLookalikes(text))

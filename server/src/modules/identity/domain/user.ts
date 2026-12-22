@@ -17,6 +17,10 @@ export const MIN_PASSWORD_LENGTH = 8;
 /** bcrypt ignora tudo depois de 72 bytes. */
 export const MAX_PASSWORD_BYTES = 72;
 
+/** "ana.souza1" e "anasouza" viram a mesma coisa. */
+const withoutDecoration = (text: string) =>
+  text.replace(/[^a-z0-9]/g, '').replace(/\d+$/, '');
+
 /** Só para senha nova: quem já tem uma senha fraca continua entrando. */
 export function assertValidPassword(password: string, email: string): void {
   if (password.length < MIN_PASSWORD_LENGTH) {
@@ -30,7 +34,9 @@ export function assertValidPassword(password: string, email: string): void {
     );
   }
   const owner = normalizeEmail(email);
-  if ([owner, owner.split('@')[0]].includes(password.trim().toLowerCase())) {
+  const typed = normalizeEmail(password);
+  const name = withoutDecoration(owner.split('@')[0]);
+  if (typed === owner || (name && withoutDecoration(typed) === name)) {
     throw new InvalidPasswordError('A senha não pode ser o seu e-mail');
   }
   if (isCommonPassword(password)) {
