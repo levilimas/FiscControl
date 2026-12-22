@@ -7,6 +7,7 @@ import type {
 } from '../application/ledger.repository';
 import {
   AccountInUseError,
+  IdempotencyKeyReusedError,
   NotFoundError,
   type Account,
   type Transaction,
@@ -43,11 +44,13 @@ export class PostgresLedgerRepository implements LedgerRepository {
       Row<Account, 'initialBalanceCents' | 'balanceCents'>[]
     >(
       `SELECT a.id, a.name, a.initial_balance_cents AS "initialBalanceCents",
+              a.balance_date::text AS "balanceDate",
               a.initial_balance_cents + COALESCE(SUM(
                 CASE t.nature WHEN 'renda' THEN t.amount_cents
                               ELSE -t.amount_cents END), 0) AS "balanceCents"
          FROM accounts a
-         LEFT JOIN transactions t ON t.account_id = a.id AND t.date <= $2
+         LEFT JOIN transactions t ON t.account_id = a.id
+              AND t.date BETWEEN a.balance_date AND $2
         WHERE a.user_id = $1
         GROUP BY a.id
         ORDER BY a.created_at, a.id`,
@@ -62,13 +65,13 @@ export class PostgresLedgerRepository implements LedgerRepository {
 
   async createAccount(
     userId: string,
-    input: { name: string; initialBalanceCents: number },
+    input: { name: string; initialBalanceCents: number; balanceDate: string },
   ) {
     const id = randomUUID();
     await this.dataSource.query(
-      `INSERT INTO accounts (id, user_id, name, initial_balance_cents)
-       VALUES ($1, $2, $3, $4)`,
-      [id, userId, input.name, input.initialBalanceCents],
+      `INSERT INTO accounts (id, user_id, name, initial_balance_cents, balance_date)
+       VALUES ($1, $2, $3, $4, $5)`,
+      [id, userId, input.name, input.initialBalanceCents, input.balanceDate],
     );
     return id;
   }
@@ -136,6 +139,10 @@ export class PostgresLedgerRepository implements LedgerRepository {
             WHERE user_id = $1 AND idempotency_key = $2`,
           [userId, idempotencyKey],
         );
+        const saved = this.values(toTransaction(rows[0]));
+        if (this.values(input).some((value, i) => value !== saved[i])) {
+          throw new IdempotencyKeyReusedError();
+        }
       }
       return toTransaction(rows[0]);
     } catch (error) {

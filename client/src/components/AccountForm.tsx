@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { api, errorMessage } from '../lib/api'
+import { shortDate } from '../lib/format'
 import type { Account } from '../lib/types'
 import { ErrorText, MoneyInput } from './ui'
 
@@ -37,7 +38,11 @@ export function AccountForm({ account, onSaved }: { account?: Account; onSaved: 
           onChange={(e) => setName(e.target.value)}
         />
       </label>
-      <MoneyInput label={account ? 'Saldo inicial' : 'Saldo de hoje'} cents={cents} onChange={setCents} />
+      <MoneyInput
+        label={account ? `Saldo em ${shortDate(account.balanceDate)}` : 'Saldo de hoje'}
+        cents={cents}
+        onChange={setCents}
+      />
       <label className="flex items-center gap-2 text-sm">
         <input
           type="checkbox"

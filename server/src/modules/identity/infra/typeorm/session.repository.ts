@@ -38,7 +38,10 @@ export class TypeOrmSessionRepository implements SessionRepository {
           await m.update(SessionOrmEntity, session.id, { revokedAt: now });
           return null;
         case 'rotate':
-          await m.update(RefreshTokenOrmEntity, currentHash, { usedAt: now });
+          // Fica o primeiro uso: repetir não estende a tolerância.
+          await m.update(RefreshTokenOrmEntity, currentHash, {
+            usedAt: token.usedAt ?? now,
+          });
           await m.insert(RefreshTokenOrmEntity, {
             ...next,
             sessionId: session.id,

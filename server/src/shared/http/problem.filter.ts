@@ -17,6 +17,7 @@ const DOMAIN_STATUS: Record<string, number> = {
   'too-many-attempts': 429,
   'not-found': 404,
   'account-in-use': 409,
+  'idempotency-key-reused': 409,
   'unreadable-entry': 422,
 };
 

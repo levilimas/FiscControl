@@ -26,7 +26,11 @@ export class LedgerService {
   }
 
   async createAccount(userId: string, input: AccountInput) {
-    return this.account(userId, await this.ledger.createAccount(userId, input));
+    const id = await this.ledger.createAccount(userId, {
+      ...input,
+      balanceDate: this.today(),
+    });
+    return this.account(userId, id);
   }
 
   async updateAccount(
@@ -108,8 +112,9 @@ export class LedgerService {
   }
 
   /**
-   * Saldo de hoje menos os gastos já lançados com data até o salário. Renda
-   * futura não conta: só vale o dinheiro que já entrou.
+   * Saldo de hoje menos os gastos já lançados com data até o dia do salário,
+   * inclusive: a conta pode ser debitada antes de ele cair. Renda futura não
+   * conta: só vale o dinheiro que já entrou.
    */
   async available(userId: string) {
     const today = this.today();
@@ -126,7 +131,7 @@ export class LedgerService {
     const upcoming = await this.ledger.totals(
       userId,
       addDays(today, 1),
-      nextPaydayDate,
+      addDays(nextPaydayDate, 1),
     );
     const scheduledCents = upcoming
       .filter((t) => t.nature === 'gasto')

@@ -38,8 +38,9 @@ const KEYWORDS: [Category, RegExp][] = [
   ['compras', /\b(roupa|sapato|tenis|amazon|shopee|presente)\b/],
 ];
 
+// Grupos: R$, número, "mil" e o resto de "2 mil e 500".
 const AMOUNT =
-  /(?<![\d.,])(r\$\s*)?(\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?|\d+(?:[.,]\d{1,2})?)(?![\d]|[.,]\d)/gi;
+  /(?<![\d.,])(r\$\s*)?(\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?|\d+(?:[.,]\d{1,2})?)(?!\d|[.,]\d)(\s*mil(?![\p{L}\d])(?:\s+e\s+(\d{1,3})(?!\d|[.,]\d))?)?/giu;
 
 const plain = (text: string) =>
   text
@@ -55,12 +56,34 @@ function toCents(raw: string): number {
   return Number(reais) * 100 + Number(cents.padEnd(2, '0'));
 }
 
+const centsOf = ([, , number, mil, rest]: RegExpExecArray) =>
+  mil ? toCents(number) * 1000 + Number(rest ?? 0) * 100 : toCents(number);
+
+/** Em "2 pizzas por 50 reais", o valor é o 50: vale a pista mais forte. */
+function findAmount(text: string): RegExpExecArray | undefined {
+  const matches = [...text.matchAll(AMOUNT)];
+  const before = (m: RegExpExecArray) => text.slice(0, m.index);
+  const after = (m: RegExpExecArray) => text.slice(m.index + m[0].length);
+  return (
+    matches.find((m) => m[1] || /^\s*(reais|real)\b/i.test(after(m))) ??
+    matches.find((m) => /[.,]/.test(m[2])) ??
+    matches.find((m) => /\bpor\s+$/i.test(before(m))) ??
+    // Sem pista, o maior: quantidade costuma ser menor que preço.
+    matches.sort((a, b) => centsOf(b) - centsOf(a))[0]
+  );
+}
+
+function entryDate(normalized: string, today: string): string {
+  if (/\b(anteontem|antes\s+de\s+ontem)\b/.test(normalized)) {
+    return addDays(today, -2);
+  }
+  return /\bontem\b/.test(normalized) ? addDays(today, -1) : today;
+}
+
 /** Lê frases como "45,90 mercado", "recebi 3.000 salário" e "uber 23 ontem". */
 export function parseQuickEntry(text: string, today: string): QuickDraft {
-  const matches = [...text.matchAll(AMOUNT)];
-  // Em "2 pizzas 45,90", o valor é o que tem centavos ou R$.
-  const amount = matches.find((m) => m[1] || /[.,]/.test(m[2])) ?? matches[0];
-  const amountCents = amount ? toCents(amount[2]) : 0;
+  const amount = findAmount(text);
+  const amountCents = amount ? centsOf(amount) : 0;
   if (!amount || amountCents <= 0 || amountCents > MAX_CENTS) {
     throw new UnreadableEntryError();
   }
@@ -78,7 +101,10 @@ export function parseQuickEntry(text: string, today: string): QuickDraft {
     ' ' +
     text.slice(amount.index + amount[0].length);
   const description = rest
-    .replace(/(^|\s)(ontem|hoje|reais|real)(?=\s|$)/gi, ' ')
+    .replace(
+      /(^|\s)(antes\s+de\s+ontem|anteontem|ontem|hoje|reais|real)(?=\s|$)/gi,
+      ' ',
+    )
     .replace(/\s+/g, ' ')
     .trim()
     .replace(/^\+\s*/, '')
@@ -102,6 +128,6 @@ export function parseQuickEntry(text: string, today: string): QuickDraft {
         : (KEYWORDS.find(([, pattern]) =>
             pattern.test(plain(description)),
           )?.[0] ?? 'sem-categoria'),
-    date: /\bontem\b/.test(normalized) ? addDays(today, -1) : today,
+    date: entryDate(normalized, today),
   };
 }

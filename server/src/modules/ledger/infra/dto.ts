@@ -32,7 +32,9 @@ export class AccountDto {
   @Max(MAX_CENTS)
   initialBalanceCents: number;
 }
-export class UpdateAccountDto extends PartialType(AccountDto) {}
+// Campo ausente não muda; null é erro, não ausência.
+const PATCH = { skipNullProperties: false };
+export class UpdateAccountDto extends PartialType(AccountDto, PATCH) {}
 
 export class TransactionDto {
   @ApiProperty()
@@ -64,7 +66,7 @@ export class TransactionDto {
   @IsISO8601({ strict: true })
   date: string;
 }
-export class UpdateTransactionDto extends PartialType(TransactionDto) {}
+export class UpdateTransactionDto extends PartialType(TransactionDto, PATCH) {}
 
 export class QuickEntryDto {
   @ApiProperty({ example: '45,90 mercado' })

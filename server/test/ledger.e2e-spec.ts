@@ -100,6 +100,43 @@ describe('ledger (e2e)', () => {
     expect(body).toHaveLength(1);
   });
 
+  it('409 para a mesma Idempotency-Key com outros dados', async () => {
+    const key = randomUUID();
+    const send = (over = {}) =>
+      call('post', '/transactions')
+        .set('Idempotency-Key', key)
+        .send(expense(over));
+    await send().expect(201);
+    await send({ amountCents: 5490 }).expect(409);
+    const { body } = (await call('get', '/transactions')) as { body: unknown };
+    expect(body).toMatchObject([{ amountCents: 4590 }]);
+  });
+
+  it('lançamento anterior ao saldo informado não muda o saldo', async () => {
+    const yesterday = addDays(today, -1);
+    await call('post', '/transactions')
+      .send(expense({ date: yesterday }))
+      .expect(201);
+    expect((await call('get', '/accounts')).body).toMatchObject([
+      { balanceCents: 100_000, balanceDate: today },
+    ]);
+    const month = yesterday.slice(0, 7);
+    const list = await call('get', `/transactions?month=${month}`);
+    expect(list.body).toHaveLength(1);
+  });
+
+  it('400 para null ao editar', async () => {
+    const { body } = (await call('post', '/transactions').send(expense())) as {
+      body: { id: string };
+    };
+    await call('patch', `/transactions/${body.id}`)
+      .send({ amountCents: null })
+      .expect(400);
+    await call('patch', `/accounts/${accountId}`)
+      .send({ name: null })
+      .expect(400);
+  });
+
   it('400 para Idempotency-Key que não é UUID', () =>
     call('post', '/transactions')
       .set('Idempotency-Key', 'abc')
@@ -193,15 +230,23 @@ describe('ledger (e2e)', () => {
     await call('post', '/transactions').send(
       expense({ date: tomorrow, nature: 'renda', amountCents: 99_999 }),
     );
+    // No próprio dia do salário conta; no dia seguinte, não.
+    const paydayDate = nextPayday(today, payday);
+    await call('post', '/transactions').send(
+      expense({ date: paydayDate, amountCents: 5_000 }),
+    );
+    await call('post', '/transactions').send(
+      expense({ date: addDays(paydayDate, 1), amountCents: 7_000 }),
+    );
     const { body } = (await call('get', '/summary/available').expect(200)) as {
       body: unknown;
     };
     expect(body).toMatchObject({
       balanceCents: 100_000,
       untilPayday: {
-        date: nextPayday(today, payday),
-        scheduledCents: 10_000,
-        availableCents: 90_000,
+        date: paydayDate,
+        scheduledCents: 15_000,
+        availableCents: 85_000,
       },
     });
   });

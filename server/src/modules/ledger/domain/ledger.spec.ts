@@ -22,6 +22,16 @@ describe('parseQuickEntry', () => {
     ['paguei 800 salário da babá', 80000, 'Salário da babá', '', 'gasto'],
     ['0,05 bala', 5, 'Bala', 'sem-categoria', 'gasto'],
     ['30', 3000, 'Gasto', 'sem-categoria', 'gasto'],
+    ['comprei 2 pizzas por 50 reais', 5000, '2 pizzas', '', 'gasto'],
+    ['2 pizzas por 50', 5000, '2 pizzas', '', 'gasto'],
+    ['2 pizzas 50', 5000, '2 pizzas', '', 'gasto'],
+    ['gastei 50 em 2 pizzas', 5000, '2 pizzas', '', 'gasto'],
+    ['45,90 por 2 pizzas', 4590, 'Por 2 pizzas', '', 'gasto'],
+    ['aluguel 2 mil', 200_000, 'Aluguel', 'moradia', 'gasto'],
+    ['aluguel 2 mil e 500', 250_000, 'Aluguel', 'moradia', 'gasto'],
+    ['recebi 1,5 mil', 150_000, 'Renda', 'renda', 'renda'],
+    ['R$ 2mil reais aluguel', 200_000, 'Aluguel', 'moradia', 'gasto'],
+    ['5 milho', 500, 'Milho', 'sem-categoria', 'gasto'],
   ])('%s', (text, cents, description, category, nature) => {
     const draft = parseQuickEntry(text, today);
     expect(draft).toMatchObject({
@@ -40,6 +50,16 @@ describe('parseQuickEntry', () => {
       category: 'transporte',
     });
   });
+
+  it.each(['uber 23 anteontem', 'uber 23 antes de ontem'])(
+    'entende "%s"',
+    (text) => {
+      expect(parseQuickEntry(text, '2027-01-01')).toMatchObject({
+        date: '2026-12-30',
+        description: 'Uber',
+      });
+    },
+  );
 
   it.each(['mercado', '', '0 mercado', '99999999999999 casa'])(
     'recusa "%s"',

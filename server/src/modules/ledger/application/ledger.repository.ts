@@ -12,7 +12,7 @@ export interface LedgerRepository {
   accounts(userId: string, today: string): Promise<Account[]>;
   createAccount(
     userId: string,
-    input: { name: string; initialBalanceCents: number },
+    input: { name: string; initialBalanceCents: number; balanceDate: string },
   ): Promise<string>;
   /** Devolve false se a conta não é do usuário. */
   updateAccount(
@@ -29,7 +29,10 @@ export interface LedgerRepository {
     end: string,
   ): Promise<Transaction[]>;
   transaction(userId: string, id: string): Promise<Transaction | null>;
-  /** Mesma chave de idempotência devolve o lançamento já gravado. */
+  /**
+   * Mesma chave de idempotência devolve o lançamento já gravado, ou lança
+   * IdempotencyKeyReusedError se os dados forem outros.
+   */
   createTransaction(
     userId: string,
     input: TransactionInput,

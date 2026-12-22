@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { api, errorMessage } from '../lib/api'
+import { shortDate } from '../lib/format'
 import { CATEGORY_LABELS, type Account, type Draft, type Nature, type Transaction } from '../lib/types'
 import { Dialog, ErrorText, MoneyInput } from './ui'
 
@@ -31,12 +32,23 @@ export function TransactionDialog({
     category: initial.category,
     date: initial.date,
   })
-  // A mesma chave em toda tentativa: tocar duas vezes não lança em dobro.
+  // A mesma chave em toda tentativa: tocar duas vezes não lança em dobro. Se os
+  // dados mudaram e a primeira tentativa tinha gravado, o servidor avisa.
   const [idempotencyKey] = useState(() => crypto.randomUUID())
   const [confirmingDelete, setConfirmingDelete] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const set = (changes: Partial<typeof form>) => setForm((f) => ({ ...f, ...changes }))
+
+  const account = accounts.find((a) => a.id === form.accountId)
+
+  function close() {
+    // Fechar no meio do envio esconderia um lançamento que ainda pode ser gravado.
+    if (busy) return
+    // Depois de um erro, o servidor pode ter gravado: recarrega a lista.
+    if (error) onSaved()
+    else onClose()
+  }
 
   async function run(action: () => Promise<unknown>) {
     setBusy(true)
@@ -61,7 +73,7 @@ export function TransactionDialog({
   }
 
   return (
-    <Dialog title={id ? 'Editar lançamento' : 'Confirmar lançamento'} onClose={onClose}>
+    <Dialog title={id ? 'Editar lançamento' : 'Confirmar lançamento'} onClose={close}>
       {original && <p className="-mt-2 mb-4 text-muted">Você escreveu: “{original}”</p>}
       <form onSubmit={save} className="space-y-4">
         <div className="grid grid-cols-2 gap-1 rounded-xl bg-paper p-1">
@@ -138,12 +150,17 @@ export function TransactionDialog({
             </select>
           </label>
         )}
+        {account && form.date < account.balanceDate && (
+          <p className="text-sm text-muted">
+            Não muda o saldo da conta: é anterior ao saldo que você informou em {shortDate(account.balanceDate)}.
+          </p>
+        )}
         <ErrorText>{error}</ErrorText>
         <div className="flex gap-2">
           <button className="btn flex-1" disabled={busy}>
             {busy ? 'Salvando…' : 'Salvar'}
           </button>
-          <button type="button" className="btn-quiet" onClick={onClose}>
+          <button type="button" className="btn-quiet" disabled={busy} onClick={close}>
             Cancelar
           </button>
         </div>

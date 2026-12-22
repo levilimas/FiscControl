@@ -9,7 +9,8 @@ export interface SessionRepository {
   create(userId: string, token: NewRefreshToken): Promise<void>;
   /**
    * Troca o token de forma atômica. Devolve o dono da sessão, ou null se o
-   * token não pode ser usado. Reuso de um token já trocado revoga a sessão.
+   * token não pode ser usado. Reuso de um token já trocado, passada a
+   * tolerância, revoga a sessão.
    */
   rotate(
     currentHash: string,

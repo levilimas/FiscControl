@@ -10,6 +10,8 @@ export interface Account {
   id: string
   name: string
   initialBalanceCents: number
+  /** Lançamento anterior a este dia não muda o saldo. */
+  balanceDate: string
   balanceCents: number
 }
 

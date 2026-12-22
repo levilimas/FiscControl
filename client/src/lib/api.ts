@@ -16,13 +16,25 @@ export const setSessionLostHandler = (handler: () => void) => {
   onSessionLost = handler
 }
 
+/** O id do usuário dentro do access token. */
+function ownerOf(token: string): string {
+  const payload = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')
+  return (JSON.parse(atob(payload)) as { sub: string }).sub
+}
+
 /**
  * Uma renovação por vez, inclusive entre abas: o refresh token vale uma vez,
- * e duas trocas com o mesmo token contam como roubo e derrubam a sessão.
+ * e reusar um token antigo conta como roubo e derruba a sessão.
  */
 export function refreshSession(): Promise<void> {
   const rotate = async () => {
     const { data } = await auth.post<{ accessToken: string }>('/auth/refresh')
+    // O cookie é de todas as abas: outra pode ter entrado com outra conta, e
+    // repetir o pedido gravaria os dados deste usuário na conta do outro.
+    if (accessToken && ownerOf(accessToken) !== ownerOf(data.accessToken)) {
+      onSessionLost()
+      throw new Error('A sessão agora é de outro usuário')
+    }
     accessToken = data.accessToken
   }
   if (refreshing) return refreshing

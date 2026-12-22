@@ -25,7 +25,12 @@ export interface Account {
   id: string;
   name: string;
   initialBalanceCents: number;
-  /** Saldo inicial mais os lançamentos até hoje. */
+  /** Dia em que o saldo inicial foi informado, AAAA-MM-DD. */
+  balanceDate: string;
+  /**
+   * Saldo inicial mais os lançamentos de balanceDate até hoje. Os anteriores já
+   * estavam no saldo que a pessoa copiou do banco.
+   */
   balanceCents: number;
 }
 
@@ -51,6 +56,15 @@ export class AccountInUseError extends DomainError {
   readonly code = 'account-in-use';
   constructor() {
     super('Esta conta tem lançamentos. Exclua os lançamentos antes');
+  }
+}
+
+export class IdempotencyKeyReusedError extends DomainError {
+  readonly code = 'idempotency-key-reused';
+  constructor() {
+    super(
+      'O lançamento já tinha sido salvo com os dados anteriores. Feche e edite pela lista',
+    );
   }
 }
 
