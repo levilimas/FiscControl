@@ -12,6 +12,7 @@ import {
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import type { CookieOptions, Request, Response } from 'express';
 import { ENV, type Env } from '../../../../shared/env';
+import { RateLimiter, clientIp } from '../../../../shared/http/rate-limiter';
 import {
   GetProfile,
   Login,
@@ -21,7 +22,7 @@ import {
   RegisterUser,
   type Tokens,
 } from '../../application/auth.service';
-import type { User } from '../../domain/user';
+import { normalizeEmail, type User } from '../../domain/user';
 import { LoginDto, RegisterDto } from './dto';
 import { CurrentUserId, JwtAuthGuard } from './jwt-auth.guard';
 
@@ -51,14 +52,17 @@ export class AuthController {
     private readonly refreshSession: RefreshSession,
     private readonly logoutUser: Logout,
     private readonly getProfile: GetProfile,
+    private readonly limiter: RateLimiter,
     @Inject(ENV) private readonly env: Env,
   ) {}
 
   @Post('auth/register')
   async register(
     @Body() body: RegisterDto,
+    @Req() request: Request,
     @Res({ passthrough: true }) response: Response,
   ) {
+    await this.limiter.hit(`register:${clientIp(request)}`, 20, 60);
     const { user, tokens } = await this.registerUser.execute(body);
     return { user: present(user), ...this.deliver(response, tokens) };
   }
@@ -67,8 +71,12 @@ export class AuthController {
   @HttpCode(200)
   async login(
     @Body() body: LoginDto,
+    @Req() request: Request,
     @Res({ passthrough: true }) response: Response,
   ) {
+    const ip = clientIp(request);
+    await this.limiter.hit(`login:${ip}`, 60, 15);
+    await this.limiter.hit(`login:${ip}:${normalizeEmail(body.email)}`, 10, 15);
     const { user, tokens } = await this.loginUser.execute(body);
     return { user: present(user), ...this.deliver(response, tokens) };
   }

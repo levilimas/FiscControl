@@ -29,13 +29,16 @@ import {
   BcryptPasswordHasher,
   JwtTokenIssuer,
 } from './infra/security/adapters';
+import { RateLimiter } from '../../shared/http/rate-limiter';
 import { TypeOrmSessionRepository } from './infra/typeorm/session.repository';
 import { TypeOrmUserRepository } from './infra/typeorm/user.repository';
 
 @Module({
   imports: [JwtModule.register({})],
   controllers: [AuthController],
+  exports: [JwtModule],
   providers: [
+    RateLimiter,
     { provide: USER_REPOSITORY, useClass: TypeOrmUserRepository },
     { provide: SESSION_REPOSITORY, useClass: TypeOrmSessionRepository },
     { provide: PASSWORD_HASHER, useClass: BcryptPasswordHasher },

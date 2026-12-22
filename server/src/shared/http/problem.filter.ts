@@ -7,13 +7,18 @@ import {
 } from '@nestjs/common';
 import type { Response } from 'express';
 import { STATUS_CODES } from 'node:http';
-import { DomainError } from '../../modules/identity/domain/errors';
+import { DomainError } from '../domain-error';
 
 const DOMAIN_STATUS: Record<string, number> = {
   'email-in-use': 409,
   'invalid-credentials': 401,
   'invalid-session': 401,
   'invalid-password': 400,
+  'too-many-attempts': 429,
+  'not-found': 404,
+  'account-in-use': 409,
+  'idempotency-key-reused': 409,
+  'unreadable-entry': 422,
 };
 
 @Catch()

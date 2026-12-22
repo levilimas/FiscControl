@@ -1,8 +1,39 @@
-* {
-  box-sizing: border-box;
+@import 'tailwindcss';
+
+@theme {
+  --color-paper: #f1f5f3;
+  --color-ink: #11312b;
+  --color-muted: #56706a;
+  --color-line: #d3deda;
+  --color-pine: #0d3b33;
+  --color-leaf: #0f6b57;
+  --color-mint: #7fd1b4;
+  --color-alert: #a8391a;
 }
 
 body {
-  margin: 0;
-  font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  @apply bg-paper text-ink antialiased;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-leaf);
+  outline-offset: 2px;
+}
+
+@layer components {
+  .card {
+    @apply rounded-2xl border border-line bg-white p-5;
+  }
+  .field {
+    @apply mt-1 block h-12 w-full min-w-0 rounded-xl border border-line bg-white px-3 text-base text-ink;
+  }
+  .label {
+    @apply block text-sm font-medium text-muted;
+  }
+  .btn {
+    @apply inline-flex h-12 cursor-pointer items-center justify-center rounded-xl bg-leaf px-5 font-semibold text-white hover:bg-pine disabled:cursor-default disabled:opacity-60;
+  }
+  .btn-quiet {
+    @apply inline-flex h-12 cursor-pointer items-center justify-center rounded-xl px-4 font-medium text-leaf hover:bg-paper disabled:opacity-60;
+  }
 }

@@ -43,6 +43,14 @@ describe('identity (e2e)', () => {
   const refresh = (cookie: string) =>
     http().post('/api/v1/auth/refresh').set('Cookie', cookie);
 
+  /** Passa da tolerância de 30 s sem esperar por ela. */
+  const ageUsedTokens = (userId: string) =>
+    db.query(
+      `UPDATE refresh_tokens SET used_at = used_at - interval '31 seconds'
+       WHERE session_id IN (SELECT id FROM auth_sessions WHERE user_id = $1)`,
+      [userId],
+    );
+
   beforeAll(async () => {
     process.env.JWT_ACCESS_SECRET = secret;
     const module = await Test.createTestingModule({
@@ -54,6 +62,8 @@ describe('identity (e2e)', () => {
     db = app.get(DataSource);
     await db.runMigrations();
   }, 60_000);
+
+  beforeEach(() => db.query('DELETE FROM rate_limits'));
 
   afterAll(async () => {
     await app?.close();
@@ -131,6 +141,16 @@ describe('identity (e2e)', () => {
     });
   });
 
+  it('bloqueia o login depois de 10 tentativas no mesmo e-mail', async () => {
+    const { user } = await register();
+    const attempt = () =>
+      http()
+        .post('/api/v1/auth/login')
+        .send({ email: user.email, password: 'senha-errada' });
+    for (let i = 0; i < 10; i++) await attempt().expect(401);
+    await attempt().expect(429);
+  }, 20_000);
+
   describe('GET /me', () => {
     it('devolve o dono do token, sem o hash da senha', async () => {
       const { body } = await register();
@@ -184,14 +204,22 @@ describe('identity (e2e)', () => {
     });
 
     it('reuso de um token antigo derruba a sessão inteira', async () => {
-      const { cookie } = await register();
+      const { body, cookie } = await register();
       const next = cookieOf(await refresh(cookie).expect(200));
+      await ageUsedTokens(body.user.id);
       await refresh(cookie).expect(401);
       await refresh(next).expect(401);
     });
 
+    it('aceita repetir a troca se a resposta se perdeu', async () => {
+      const { cookie } = await register();
+      await refresh(cookie).expect(200);
+      const again = cookieOf(await refresh(cookie).expect(200));
+      await refresh(again).expect(200);
+    });
+
     it('derrubar uma sessão não derruba as outras do mesmo usuário', async () => {
-      const { user, cookie } = await register();
+      const { user, body, cookie } = await register();
       const other = cookieOf(
         await http()
           .post('/api/v1/auth/login')
@@ -199,6 +227,7 @@ describe('identity (e2e)', () => {
           .expect(200),
       );
       await refresh(cookie).expect(200);
+      await ageUsedTokens(body.user.id);
       await refresh(cookie).expect(401);
       await refresh(other).expect(200);
     });
@@ -213,10 +242,11 @@ describe('identity (e2e)', () => {
       await refresh(cookie).expect(401);
     });
 
-    it('duas trocas simultâneas do mesmo token: só uma passa', async () => {
+    it('duas trocas simultâneas do mesmo token não derrubam a sessão', async () => {
       const { cookie } = await register();
       const results = await Promise.all([refresh(cookie), refresh(cookie)]);
-      expect(results.map((r) => r.status).sort()).toEqual([200, 401]);
+      expect(results.map((r) => r.status)).toEqual([200, 200]);
+      await refresh(cookieOf(results[1])).expect(200);
     });
   });
 

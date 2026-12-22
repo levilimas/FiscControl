@@ -14,6 +14,8 @@ export function setupApp(app: INestApplication) {
   );
   app.useGlobalFilters(new ProblemFilter());
 
+  if (process.env.NODE_ENV === 'production') return;
+
   const config = new DocumentBuilder()
     .setTitle('FiscControl')
     .setVersion('1')

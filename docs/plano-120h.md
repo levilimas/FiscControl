@@ -61,7 +61,7 @@ A fala vira texto no próprio aparelho (Web Speech API no Chrome, ditado do tecl
 
 ### Convenções cobertas por teste
 
-- Saldo inicial mais lançamentos é igual ao saldo final, no centavo.
+- Saldo inicial mais lançamentos a partir do dia em que ele foi informado é igual ao saldo final, no centavo. Lançamento anterior a esse dia já estava no saldo e não o altera.
 - Na simulação de dívida, os juros do mês incidem antes do pagamento da parcela, inclusive no mês 1.
 - Conversão de taxa mensal para anual é composta: `(1 + i)^12 - 1`. 12% ao mês são 289,6% ao ano.
 - Se uma variação é boa ou ruim depende da natureza do lançamento, não do sinal da subtração: gastar menos é bom, ganhar menos é ruim.
