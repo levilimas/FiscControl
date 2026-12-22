@@ -152,7 +152,7 @@ export function TransactionDialog({
         )}
         {account && form.date < account.balanceDate && (
           <p className="text-sm text-muted">
-            Não muda o saldo da conta: é anterior ao saldo que você informou em {shortDate(account.balanceDate)}.
+            Não muda o saldo da conta: é anterior ao saldo que você informou em {shortDate(account.balanceDate)}
           </p>
         )}
         <ErrorText>{error}</ErrorText>

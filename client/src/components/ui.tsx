@@ -78,6 +78,14 @@ export function Dialog({
         e.preventDefault()
         onClose()
       }}
+      onClose={() => {
+        // O segundo Esc seguido fecha sem passar pelo onCancel. Reabre, e quem
+        // decide se fecha continua sendo o onClose de quem usa.
+        const dialog = ref.current
+        if (!dialog || dialog.open) return
+        dialog.showModal()
+        onClose()
+      }}
       className="m-auto mb-0 max-h-[92dvh] w-full max-w-md overflow-y-auto rounded-t-3xl bg-white p-6 text-ink backdrop:bg-pine/50 sm:mb-auto sm:rounded-3xl"
     >
       <h2 className="mb-4 text-xl font-bold">{title}</h2>
