@@ -93,3 +93,18 @@ export function Dialog({
     </dialog>
   )
 }
+
+/** Sem recuperação de senha, um erro de digitação trancaria a pessoa fora. */
+export function ShowPassword({ shown, onChange }: { shown: boolean; onChange: (shown: boolean) => void }) {
+  return (
+    <label className="flex items-center gap-2 text-sm">
+      <input
+        type="checkbox"
+        className="size-5 accent-leaf"
+        checked={shown}
+        onChange={(e) => onChange(e.target.checked)}
+      />
+      Mostrar senha
+    </label>
+  )
+}

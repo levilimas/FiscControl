@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { AccountForm } from '../components/AccountForm'
+import { PasswordDialog } from '../components/PasswordDialog'
 import { PaydayForm } from '../components/PaydayForm'
 import { Dialog, ErrorText, LoadState } from '../components/ui'
 import { api, errorMessage } from '../lib/api'
@@ -12,6 +13,7 @@ export function AccountsPage() {
   const { user, logout } = useSession()
   const { data, error, reload } = useLoad<[Account[], Available]>('/accounts', '/summary/available')
   const [open, setOpen] = useState<Account | 'new' | null>(null)
+  const [changingPassword, setChangingPassword] = useState(false)
   const [actionError, setActionError] = useState<string | null>(null)
 
   if (!data) return <LoadState error={error} onRetry={reload} />
@@ -60,10 +62,16 @@ export function AccountsPage() {
         <p className="font-medium">{user.name}</p>
         <p className="truncate text-muted">{user.email}</p>
         {!open && <ErrorText>{actionError}</ErrorText>}
-        <button className="btn-quiet mt-2 -ml-4" onClick={() => void attempt(logout)}>
-          Sair
-        </button>
+        <div className="-mx-4 mt-2 flex justify-between">
+          <button className="btn-quiet" onClick={() => setChangingPassword(true)}>
+            Trocar senha
+          </button>
+          <button className="btn-quiet" onClick={() => void attempt(logout)}>
+            Sair
+          </button>
+        </div>
       </section>
+      {changingPassword && <PasswordDialog onClose={() => setChangingPassword(false)} />}
       {open && (
         <Dialog title={open === 'new' ? 'Nova conta' : 'Editar conta'} onClose={close}>
           <AccountForm

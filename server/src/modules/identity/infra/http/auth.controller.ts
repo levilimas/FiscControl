@@ -14,6 +14,7 @@ import type { CookieOptions, Request, Response } from 'express';
 import { ENV, type Env } from '../../../../shared/env';
 import { RateLimiter, clientIp } from '../../../../shared/http/rate-limiter';
 import {
+  ChangePassword,
   GetProfile,
   Login,
   Logout,
@@ -23,7 +24,7 @@ import {
   type Tokens,
 } from '../../application/auth.service';
 import { normalizeEmail, type User } from '../../domain/user';
-import { LoginDto, RegisterDto } from './dto';
+import { ChangePasswordDto, LoginDto, RegisterDto } from './dto';
 import { CurrentUserId, JwtAuthGuard } from './jwt-auth.guard';
 
 export const REFRESH_COOKIE = 'fc_refresh';
@@ -52,6 +53,7 @@ export class AuthController {
     private readonly refreshSession: RefreshSession,
     private readonly logoutUser: Logout,
     private readonly getProfile: GetProfile,
+    private readonly changePassword: ChangePassword,
     private readonly limiter: RateLimiter,
     @Inject(ENV) private readonly env: Env,
   ) {}
@@ -76,7 +78,11 @@ export class AuthController {
   ) {
     const ip = clientIp(request);
     await this.limiter.hit(`login:${ip}`, 60, 15);
-    await this.limiter.hit(`login:${ip}:${normalizeEmail(body.email)}`, 10, 15);
+    const email = normalizeEmail(body.email);
+    await this.limiter.hit(`login:${ip}:${email}`, 10, 15);
+    // Soma todos os IPs. Fica por último para que um IP só não consiga gastar
+    // sozinho o teto e trancar o dono da conta.
+    await this.limiter.hit(`login-email:${email}`, 100, 15);
     const { user, tokens } = await this.loginUser.execute(body);
     return { user: present(user), ...this.deliver(response, tokens) };
   }
@@ -108,6 +114,20 @@ export class AuthController {
   @ApiBearerAuth()
   async me(@CurrentUserId() userId: string) {
     return present(await this.getProfile.execute(userId));
+  }
+
+  @Post('me/password')
+  @HttpCode(200)
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  async password(
+    @CurrentUserId() userId: string,
+    @Body() body: ChangePasswordDto,
+    @Res({ passthrough: true }) response: Response,
+  ) {
+    await this.limiter.hit(`password:${userId}`, 10, 15);
+    const tokens = await this.changePassword.execute({ userId, ...body });
+    return this.deliver(response, tokens);
   }
 
   /** O refresh token só sai em cookie httpOnly; o corpo leva o access token. */

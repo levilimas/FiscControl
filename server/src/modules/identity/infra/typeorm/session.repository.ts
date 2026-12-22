@@ -1,22 +1,56 @@
 import { Injectable } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
-import { DataSource, EntityManager } from 'typeorm';
+import { DataSource, EntityManager, IsNull } from 'typeorm';
 import type {
   NewRefreshToken,
   SessionRepository,
 } from '../../application/ports/session.repository';
 import { decideRotation } from '../../domain/refresh-rotation';
-import { RefreshTokenOrmEntity, SessionOrmEntity } from './orm-entities';
+import {
+  RefreshTokenOrmEntity,
+  SessionOrmEntity,
+  UserOrmEntity,
+} from './orm-entities';
 
 @Injectable()
 export class TypeOrmSessionRepository implements SessionRepository {
   constructor(private readonly dataSource: DataSource) {}
 
-  async create(userId: string, token: NewRefreshToken) {
-    await this.dataSource.transaction(async (m) => {
-      const id = randomUUID();
-      await m.insert(SessionOrmEntity, { id, userId });
-      await m.insert(RefreshTokenOrmEntity, { ...token, sessionId: id });
+  create(user: { id: string; passwordHash: string }, token: NewRefreshToken) {
+    return this.dataSource.transaction(async (m) => {
+      // O lock faz a troca de senha esperar esta sessão existir para revogá-la,
+      // ou faz este login esperar a troca e não achar mais o hash antigo.
+      const current = await m.findOne(UserOrmEntity, {
+        where: { id: user.id, passwordHash: user.passwordHash },
+        lock: { mode: 'pessimistic_read' },
+      });
+      if (!current) return false;
+      await this.insertSession(m, user.id, token);
+      return true;
+    });
+  }
+
+  changePassword(
+    change: { userId: string; currentHash: string; newHash: string },
+    token: NewRefreshToken,
+    now: Date,
+  ) {
+    return this.dataSource.transaction(async (m) => {
+      const { affected } = await m.update(
+        UserOrmEntity,
+        { id: change.userId, passwordHash: change.currentHash },
+        { passwordHash: change.newHash },
+      );
+      if (!affected) return false;
+      // Espera a rotação em andamento, que trava a mesma linha: o token que ela
+      // emitir pertence a uma sessão revogada aqui.
+      await m.update(
+        SessionOrmEntity,
+        { userId: change.userId, revokedAt: IsNull() },
+        { revokedAt: now },
+      );
+      await this.insertSession(m, change.userId, token);
+      return true;
     });
   }
 
@@ -58,6 +92,16 @@ export class TypeOrmSessionRepository implements SessionRepository {
         await m.update(SessionOrmEntity, session.id, { revokedAt: now });
       }
     });
+  }
+
+  private async insertSession(
+    m: EntityManager,
+    userId: string,
+    token: NewRefreshToken,
+  ) {
+    const id = randomUUID();
+    await m.insert(SessionOrmEntity, { id, userId });
+    await m.insert(RefreshTokenOrmEntity, { ...token, sessionId: id });
   }
 
   /**

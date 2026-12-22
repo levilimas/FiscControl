@@ -14,6 +14,7 @@ const DOMAIN_STATUS: Record<string, number> = {
   'invalid-credentials': 401,
   'invalid-session': 401,
   'invalid-password': 400,
+  'wrong-password': 400,
   'too-many-attempts': 429,
   'not-found': 404,
   'account-in-use': 409,
