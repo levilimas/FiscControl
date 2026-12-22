@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { JwtModule } from '@nestjs/jwt';
 import {
+  ChangePassword,
   GetProfile,
   Login,
   Logout,
@@ -61,6 +62,23 @@ import { TypeOrmUserRepository } from './infra/typeorm/user.repository';
       inject: [USER_REPOSITORY, PASSWORD_HASHER, StartSession],
       useFactory: (u: UserRepository, h: PasswordHasher, s: StartSession) =>
         new Login(u, h, s),
+    },
+    {
+      provide: ChangePassword,
+      inject: [
+        USER_REPOSITORY,
+        SESSION_REPOSITORY,
+        PASSWORD_HASHER,
+        TOKEN_ISSUER,
+        CLOCK,
+      ],
+      useFactory: (
+        u: UserRepository,
+        s: SessionRepository,
+        h: PasswordHasher,
+        t: TokenIssuer,
+        c: Clock,
+      ) => new ChangePassword(u, s, h, t, c),
     },
     {
       provide: RefreshSession,

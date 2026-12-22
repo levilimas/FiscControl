@@ -22,6 +22,12 @@ function ownerOf(token: string): string {
   return (JSON.parse(atob(payload)) as { sub: string }).sub
 }
 
+/** Quem troca o cookie de refresh passa por aqui, uma aba por vez. O lock não é reentrante. */
+async function withCookieLock(task: () => Promise<void>) {
+  if (navigator.locks) await navigator.locks.request('fc-refresh', task)
+  else await task()
+}
+
 /**
  * Uma renovação por vez, inclusive entre abas: o refresh token vale uma vez,
  * e reusar um token antigo conta como roubo e derruba a sessão.
@@ -38,14 +44,37 @@ export function refreshSession(): Promise<void> {
     accessToken = data.accessToken
   }
   if (refreshing) return refreshing
-  const locked = async () => {
-    if (navigator.locks) await navigator.locks.request('fc-refresh', rotate)
-    else await rotate()
-  }
-  refreshing = locked().finally(() => {
+  refreshing = withCookieLock(rotate).finally(() => {
     refreshing = null
   })
   return refreshing
+}
+
+/** Renova a sessão e, se ela acabou de vez, avisa o app. */
+async function renewSession() {
+  try {
+    await refreshSession()
+  } catch (error) {
+    if (isUnauthorized(error)) onSessionLost()
+    throw error
+  }
+}
+
+export async function changePassword(body: { currentPassword: string; newPassword: string }) {
+  // Usa o auth, sem interceptor: renovar com o lock na mão travaria.
+  const change = () =>
+    withCookieLock(async () => {
+      const headers = { Authorization: `Bearer ${accessToken}` }
+      const { data } = await auth.post<{ accessToken: string }>('/me/password', body, { headers })
+      setAccessToken(data.accessToken)
+    })
+  try {
+    await change()
+  } catch (error) {
+    if (!isUnauthorized(error)) throw error
+    await renewSession()
+    await change()
+  }
 }
 
 api.interceptors.request.use((config) => {
@@ -57,12 +86,7 @@ api.interceptors.response.use(undefined, async (error: AxiosError) => {
   const config = error.config as (InternalAxiosRequestConfig & { retried?: boolean }) | undefined
   const isLogin = config?.url === '/auth/login'
   if (error.response?.status !== 401 || !config || config.retried || isLogin) throw error
-  try {
-    await refreshSession()
-  } catch (refreshError) {
-    if (isUnauthorized(refreshError)) onSessionLost()
-    throw refreshError
-  }
+  await renewSession()
   config.retried = true
   return api.request(config)
 })

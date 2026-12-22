@@ -11,6 +11,7 @@ import {
   MaxLength,
   Min,
 } from 'class-validator';
+import { VISIBLE_TEXT } from '../../../shared/http/visible-text';
 import {
   CATEGORIES,
   MAX_CENTS,
@@ -22,7 +23,7 @@ import {
 export class AccountDto {
   @ApiProperty({ example: 'Conta corrente' })
   @IsString()
-  @Matches(/\S/, { message: 'name não pode ser vazio' })
+  @Matches(VISIBLE_TEXT, { message: 'name não pode ser vazio' })
   @MaxLength(60)
   name: string;
 
@@ -53,7 +54,7 @@ export class TransactionDto {
 
   @ApiProperty({ example: 'Mercado' })
   @IsString()
-  @Matches(/\S/, { message: 'description não pode ser vazia' })
+  @Matches(VISIBLE_TEXT, { message: 'description não pode ser vazia' })
   @MaxLength(120)
   description: string;
 

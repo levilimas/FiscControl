@@ -13,7 +13,7 @@ import {
   Query,
   UseGuards,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiHeader, ApiTags } from '@nestjs/swagger';
 import { isUUID } from 'class-validator';
 import {
   CurrentUserId,
@@ -71,6 +71,11 @@ export class LedgerController {
   }
 
   @Post('transactions')
+  @ApiHeader({
+    name: 'idempotency-key',
+    required: false,
+    description: 'UUID. Repetir a mesma chave não lança em dobro',
+  })
   createTransaction(
     @CurrentUserId() userId: string,
     @Body() body: TransactionDto,

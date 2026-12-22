@@ -21,6 +21,13 @@ export class InvalidSessionError extends DomainError {
   }
 }
 
+export class WrongPasswordError extends DomainError {
+  readonly code = 'wrong-password';
+  constructor() {
+    super('A senha atual está incorreta');
+  }
+}
+
 export class InvalidPasswordError extends DomainError {
   readonly code = 'invalid-password';
 }
